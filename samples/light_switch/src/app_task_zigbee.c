@@ -15,7 +15,9 @@
 #include "app_ui_config.h"
 
 #include <matter_zigbee_coexistence.h>
+#include <matter_zigbee_network_rejoin.h>
 #include <matter_zigbee_protocol_state.h>
+#include <matter_zigbee_touchlink.h>
 #include <matter_zigbee_ui.h>
 #include <matter_zigbee_ui_config.h>
 
@@ -201,6 +203,7 @@ static void start_identifying(zb_cb_param_t param)
 
 #if defined(CONFIG_ZIGBEE_TOUCHLINK_INITIATOR)
 static bool touchlink_start_pending;
+static bool touchlink_in_progress;
 
 static void light_switch_touchlink_begin(zb_cb_param_t unused);
 
@@ -220,20 +223,32 @@ static void light_switch_touchlink_begin(zb_cb_param_t unused)
 	ZVUNUSED(unused);
 
 	LOG_INF("Starting Touchlink initiator");
-	zigbee_touchlink_initiator_prepare_scan_channels();
+	matter_zigbee_touchlink_initiator_prepare_scan_channels();
 	zigbee_network_join_commissioning_set_active(true);
 	if (!bdb_start_top_level_commissioning(ZB_BDB_TOUCHLINK_COMMISSIONING)) {
 		LOG_WRN("Touchlink commissioning rejected, cancelling active commissioning");
 		zigbee_network_join_commissioning_set_active(false);
 		zb_buf_get_out_delayed(light_switch_touchlink_cancel_then_begin);
+		return;
 	}
+
+	touchlink_in_progress = true;
 }
 
 static void light_switch_touchlink_initiator_start_cb(zb_cb_param_t param)
 {
 	ZVUNUSED(param);
 
+	if (touchlink_in_progress || touchlink_start_pending) {
+		LOG_INF("Touchlink commissioning already in progress");
+		return;
+	}
+
+#if IS_ENABLED(CONFIG_MATTER_ZIGBEE_NETWORK_REJOIN)
+	matter_zigbee_network_rejoin_stop();
+#else
 	zigbee_network_rejoin_abort();
+#endif
 	ZB_SCHEDULE_APP_CALLBACK(light_switch_touchlink_begin, 0);
 }
 #endif
@@ -651,6 +666,7 @@ void zboss_signal_handler(zb_cb_param_t param)
 	zb_bufid_t bufid = (zb_bufid_t)param;
 	zb_zdo_app_signal_hdr_t *sig_hndler = NULL;
 	zb_zdo_app_signal_type_t sig = zb_get_app_signal(bufid, &sig_hndler);
+	zb_nwk_device_type_t role = zb_get_network_role();
 	zb_ret_t status = ZB_GET_APP_SIGNAL_STATUS(bufid);
 
 	/* Update network status LED. */
@@ -666,21 +682,47 @@ void zboss_signal_handler(zb_cb_param_t param)
 	case ZB_BDB_SIGNAL_STEERING_CANCELLED:
 		if (touchlink_start_pending) {
 			touchlink_start_pending = false;
-			ZB_SCHEDULE_APP_CALLBACK(light_switch_touchlink_begin, 0);
-			break;
+			if (status == RET_OK) {
+				ZB_SCHEDULE_APP_CALLBACK(light_switch_touchlink_begin, 0);
+				break;
+			}
+			LOG_WRN("Steering cancel failed (status: %d), aborting Touchlink start", status);
 		}
 		ZB_ERROR_CHECK(zigbee_default_signal_handler(bufid));
 		break;
 	case ZB_BDB_SIGNAL_TOUCHLINK:
+		touchlink_in_progress = true;
+
 		ZB_ERROR_CHECK(zigbee_default_signal_handler(bufid));
 		if (status == RET_OK) {
 			LOG_INF("Touchlink done: start finding bulb");
+			touchlink_in_progress = false;
+#if IS_ENABLED(CONFIG_MATTER_ZIGBEE_NETWORK_REJOIN)
+			matter_zigbee_network_rejoin_stop();
+#endif
 			light_switch_schedule_bulb_find();
+			break;
 		}
+		touchlink_in_progress = false;
+		LOG_INF("Touchlink commissioning failed (status: %d)", status);
 		break;
 #endif /* CONFIG_ZIGBEE_TOUCHLINK_INITIATOR */
 	case ZB_BDB_SIGNAL_DEVICE_FIRST_START:
-	/* fall-through */
+		if (role != ZB_NWK_DEVICE_TYPE_COORDINATOR) {
+			if (status == RET_INTERRUPTED) {
+				LOG_INF("Network steering interrupted");
+			} else if (status != RET_OK) {
+#if defined(CONFIG_MATTER_ZIGBEE_NETWORK_REJOIN)
+				matter_zigbee_rejoin_attempt_finished();
+#endif
+				zigbee_network_join_commissioning_set_active(false);
+				LOG_INF("Network steering was not successful (status: %d)", status);
+#if defined(CONFIG_MATTER_ZIGBEE_NETWORK_REJOIN)
+				matter_zigbee_start_network_rejoin(true);
+#endif
+			}
+		}
+		/* fall-through */
 	case ZB_BDB_SIGNAL_DEVICE_REBOOT:
 	/* fall-through */
 	case ZB_BDB_SIGNAL_STEERING:
@@ -709,6 +751,8 @@ void zboss_signal_handler(zb_cb_param_t param)
 		ZB_ERROR_CHECK(zigbee_default_signal_handler(bufid));
 		break;
 	}
+
+	matter_zigbee_network_rejoin_on_signal(bufid);
 
 	if (bufid) {
 		zb_buf_free(bufid);
@@ -758,10 +802,8 @@ static void on_nus_disconnect(struct k_work *item)
 }
 
 static struct nus_entry commands[] = {
-	NUS_COMMAND(COMMAND_ON, turn_on_cmd),
-	NUS_COMMAND(COMMAND_OFF, turn_off_cmd),
-	NUS_COMMAND(COMMAND_TOGGLE, toggle_cmd),
-	NUS_COMMAND(COMMAND_INCREASE, increase_cmd),
+	NUS_COMMAND(COMMAND_ON, turn_on_cmd),	     NUS_COMMAND(COMMAND_OFF, turn_off_cmd),
+	NUS_COMMAND(COMMAND_TOGGLE, toggle_cmd),     NUS_COMMAND(COMMAND_INCREASE, increase_cmd),
 	NUS_COMMAND(COMMAND_DECREASE, decrease_cmd),
 };
 
@@ -843,7 +885,7 @@ void set_tx_power(void)
 	channel_mask = CONFIG_ZIGBEE_CHANNEL_MASK;
 #endif
 #if defined(CONFIG_ZIGBEE_TOUCHLINK_INITIATOR)
-	channel_mask |= zigbee_touchlink_initiator_zll_primary_channel_mask();
+	channel_mask |= matter_zigbee_touchlink_initiator_zll_primary_channel_mask();
 #endif
 
 	for (; channel <= ZB_PAGE0_2_4_GHZ_CHANNEL_TO; channel++) {
@@ -861,6 +903,8 @@ void set_tx_power(void)
 
 int ZigbeeStart(void)
 {
+	matter_zigbee_clear_single_channel_secondary_mask();
+
 	LOG_INF("Starting Zigbee R23 Light Switch example");
 
 	alarm_timers_init();

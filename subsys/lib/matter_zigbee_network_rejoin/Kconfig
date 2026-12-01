@@ -1,0 +1,21 @@
+#
+# Copyright (c) 2026 Nordic Semiconductor ASA
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+menuconfig MATTER_ZIGBEE_NETWORK_REJOIN
+	bool "Network rejoin helpers for Matter + Zigbee samples"
+	depends on MATTER_ZIGBEE_ADD_ON && ZIGBEE_APP_UTILS
+	default y if MATTER_ZIGBEE_ADD_ON
+	help
+	  Exponential-backoff network steering and Trust Center rejoin for
+	  combined Matter + Zigbee applications.
+
+if MATTER_ZIGBEE_NETWORK_REJOIN
+
+module = MATTER_ZIGBEE_NETWORK_REJOIN
+module-str = Matter/Zigbee network rejoin
+source "${ZEPHYR_BASE}/subsys/logging/Kconfig.template.log_config"
+
+endif # MATTER_ZIGBEE_NETWORK_REJOIN
