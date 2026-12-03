@@ -1,6 +1,6 @@
 # Memory requirement data for nRF54LM20 DK.
 # Partition sizes are derived from dts/*.dtsi.
-# Sample usage values are taken from the existing memory requirements tables.
+# Sample usage is generated from Twister build logs.
 # Variant rows are discovered from samples/*/sample.yaml Twister scenarios.
 
 board:
@@ -93,31 +93,31 @@ layouts:
 usage_by_test:
   sample.matter_zigbee.light_bulb:
     nvm:
-      boot: 42
-      slot0: 1005
-    ram_used_kb: 233
+      boot: 48
+      slot0: 1030
+    ram_used_kb: 235
   sample.matter_zigbee.light_bulb.int_flash:
     nvm:
-      boot: 42
-      slot0: 998
-    ram_used_kb: 233
+      boot: 38
+      slot0: 1023
+    ram_used_kb: 235
   sample.matter_zigbee.light_bulb.release:
     nvm:
-      boot: 42
-      slot0: 916
-    ram_used_kb: 233
+      boot: 48
+      slot0: 1009
+    ram_used_kb: 235
   sample.matter_zigbee.light_switch:
     nvm:
-      boot: 42
-      slot0: 878
-    ram_used_kb: 216
+      boot: 48
+      slot0: 901
+    ram_used_kb: 218
   sample.matter_zigbee.light_switch.int_flash:
     nvm:
-      boot: 42
-      slot0: 879
-    ram_used_kb: 216
+      boot: 38
+      slot0: 894
+    ram_used_kb: 218
   sample.matter_zigbee.light_switch.release:
     nvm:
-      boot: 42
-      slot0: 794
-    ram_used_kb: 216
+      boot: 48
+      slot0: 882
+    ram_used_kb: 219
