@@ -99,7 +99,7 @@ usage_by_test:
   sample.matter_zigbee.light_bulb.release:
     nvm:
       boot: 56
-      slot0: 1008
+      slot0: 938
     ram_used_kb: 235
   sample.matter_zigbee.light_switch:
     nvm:
@@ -109,5 +109,5 @@ usage_by_test:
   sample.matter_zigbee.light_switch.release:
     nvm:
       boot: 56
-      slot0: 880
+      slot0: 812
     ram_used_kb: 218
