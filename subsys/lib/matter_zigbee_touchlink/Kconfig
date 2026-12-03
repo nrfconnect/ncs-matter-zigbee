@@ -1,0 +1,21 @@
+#
+# Copyright (c) 2026 Nordic Semiconductor ASA
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+menuconfig MATTER_ZIGBEE_TOUCHLINK
+	bool "Touchlink for Matter + Zigbee"
+	depends on MATTER_ZIGBEE_ADD_ON && ZIGBEE_APP_UTILS
+	depends on ZIGBEE_TOUCHLINK_INITIATOR || ZIGBEE_TOUCHLINK_TARGET
+	default y if MATTER_ZIGBEE_COEXISTENCE
+	help
+	  Touchlink target/initiator signal handling and channel-mask.
+
+if MATTER_ZIGBEE_TOUCHLINK
+
+module = MATTER_ZIGBEE_TOUCHLINK
+module-str = Matter/Zigbee Touchlink
+source "${ZEPHYR_BASE}/subsys/logging/Kconfig.template.log_config"
+
+endif # MATTER_ZIGBEE_TOUCHLINK
