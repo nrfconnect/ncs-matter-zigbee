@@ -27,7 +27,7 @@ List of known issues
 ********************
 
 .. version-filter::
-  :default: v1-0-0
+  :default: v2-0-0
   :container: dl/dt
   :tags: [("wontfix", "Won't fix")]
 
