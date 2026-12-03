@@ -13,7 +13,7 @@ from pathlib import Path
 project = 'Matter and Zigbee add-on for nRF Connect SDK'
 copyright = '2026, Nordic Semiconductor'
 author = 'Nordic Semiconductor'
-release = '1.0.0'
+release = '2.0.0'
 
 # Paths
 
