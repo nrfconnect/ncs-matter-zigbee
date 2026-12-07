@@ -16,9 +16,9 @@ See :ref:`matter_zigbee_architectures` for the architecture overview and :ref:`m
 
    setup
    architectures
+   samples/index
    memory
    config
-   samples/index
    software-maturity
    release_notes
    known_issues
