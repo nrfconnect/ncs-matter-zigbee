@@ -16,6 +16,8 @@
 #include <matter_zigbee_protocol_state.h>
 #endif
 
+#include <matter_zigbee_network_rejoin.h>
+#include <matter_zigbee_touchlink.h>
 #include <matter_zigbee_ui_config.h>
 #include <matter_zigbee_ui.h>
 
@@ -153,8 +155,9 @@ ZB_ZCL_DECLARE_ON_OFF_ATTRIB_LIST(on_off_attr_list, &dev_ctx.on_off_attr.on_off)
 ZB_ZCL_DECLARE_LEVEL_CONTROL_ATTRIB_LIST(level_control_attr_list, &dev_ctx.level_control_attr.current_level,
 					 &dev_ctx.level_control_attr.remaining_time);
 
-ZB_HA_DECLARE_DIMMABLE_LIGHT_CLUSTER_LIST(dimmable_light_clusters, basic_attr_list, identify_attr_list, groups_attr_list,
-					  scenes_attr_list, on_off_attr_list, level_control_attr_list);
+ZB_HA_DECLARE_DIMMABLE_LIGHT_CLUSTER_LIST(dimmable_light_clusters, basic_attr_list, identify_attr_list,
+					  groups_attr_list, scenes_attr_list, on_off_attr_list,
+					  level_control_attr_list);
 
 ZB_HA_DECLARE_DIMMABLE_LIGHT_EP(dimmable_light_ep, DIMMABLE_LIGHT_ENDPOINT, dimmable_light_clusters);
 
@@ -494,6 +497,9 @@ static void zcl_device_cb(zb_cb_param_t param)
 void zboss_signal_handler(zb_cb_param_t param)
 {
 	zb_bufid_t bufid = (zb_bufid_t)param;
+#if defined(CONFIG_ZIGBEE_TOUCHLINK_TARGET)
+	const zb_zdo_app_signal_type_t sig = zb_get_app_signal(bufid, NULL);
+#endif
 
 #ifdef CONFIG_ZIGBEE_FOTA
 	zigbee_fota_signal_handler(param);
@@ -503,10 +509,19 @@ void zboss_signal_handler(zb_cb_param_t param)
 	matter_zigbee_ui_zigbee_led_update(bufid);
 
 #if defined(CONFIG_ZIGBEE_TOUCHLINK_TARGET)
-	zigbee_touchlink_target_signal_handler(bufid);
+	matter_zigbee_touchlink_target_signal_handler(bufid);
 #endif
 
-	ZB_ERROR_CHECK(zigbee_default_signal_handler(bufid));
+#if defined(CONFIG_ZIGBEE_TOUCHLINK_TARGET)
+	if (sig == ZB_NWK_SIGNAL_NO_ACTIVE_LINKS_LEFT && matter_zigbee_touchlink_distributed_hub_active()) {
+		LOG_DBG("Touchlink hub: no peer router links (expected)");
+	} else
+#endif
+	{
+		ZB_ERROR_CHECK(zigbee_default_signal_handler(bufid));
+	}
+
+	matter_zigbee_network_rejoin_on_signal(bufid);
 
 	/* All callbacks should either reuse or free passed buffers.
 	 * If bufid == 0, the buffer is invalid (not passed).
@@ -518,6 +533,8 @@ void zboss_signal_handler(zb_cb_param_t param)
 
 extern "C" int ZigbeeStart(void)
 {
+	matter_zigbee_clear_single_channel_secondary_mask();
+
 #ifdef CONFIG_ZIGBEE_SCENES
 	int err;
 #endif
