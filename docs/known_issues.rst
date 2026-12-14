@@ -36,6 +36,16 @@ List of known issues
 
   wontfix    Won't fix
 
+.. rst-class:: v2-0-0
+
+KRKNWK-22862: Touchlink commissioning and factory-new steering failures on ZBOSS 5
+  On ZBOSS 5, failed ``ZB_BDB_SIGNAL_DEVICE_FIRST_START`` handling prevents factory-new routers and end devices from retrying steering or opening a Touchlink target window, and restarts rejoin even on ``RET_INTERRUPTED``.
+  In addition, single-channel mode keeps the default BDB secondary channel mask, and pressing the Touchlink button in the :ref:`matter_zigbee_light_switch_sample` while Touchlink is running can loop or restart rejoin.
+  Starting a Touchlink target window without any Zigbee Light Link (ZLL) primary channel (11, 15, 20, or 25) in the APS channel mask (for example, in single-channel mode when another channel is configured) can also select an invalid radio channel, triggering an IEEE 802.15.4 radio assertion and resetting the device.
+
+  **Workaround:** Cherry-pick and apply the commit with the fix from the ``main`` branch of the Zigbee R23 add-on repository (commit hash: ``dd97e367031cae3b6947d2c7311c43c7db9641dd``).
+  You must also adapt the signal handler changes from the commit in the sample code.
+
 .. rst-class:: v1-0-0
 
 KRKNWK-22334: Zigbee Touchlink commissioning does not work reliably when Zigbee FOTA is enabled
