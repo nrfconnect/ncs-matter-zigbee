@@ -14,3 +14,4 @@ __pycache__/
 
 # docs
 /docs/_build*
+/docs/samples/
