@@ -8,7 +8,7 @@ Sample-specific controls are active only for the persisted active protocol
 (see the sample overview).
 
 Common status LEDs
-------------------
+==================
 
 LED 0 (Matter):
    Matter connectivity and commissioning readiness.
@@ -32,7 +32,7 @@ LED 2 (Identify):
    cluster / TriggerEffect).
 
 Common buttons
---------------
+==============
 
 Button 0:
    Multiplexed factory reset and (optionally) SMP DFU entry.

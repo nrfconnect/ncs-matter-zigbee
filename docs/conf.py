@@ -29,6 +29,7 @@ ZIGBEE_MODULE = NCS_ROOT / 'ncs-zigbee'
 sys.path.insert(0, str(DOC_BASE / '_extensions'))
 
 extensions = [
+    'external_content',
     'table_from_rows',
     'breathe',
     'sphinxcontrib.mscgen',
@@ -47,6 +48,15 @@ root_doc = 'index'
 
 templates_path = ['_templates']
 exclude_patterns = ['_build_sphinx', '_build_doxygen', 'venv', '.venv', 'Thumbs.db', '.DS_Store']
+
+# Sync sample READMEs into ``docs/samples/<name>/`` for Sphinx (srcdir cannot point outside ``docs/``).
+# Overview page: ``docs/samples.rst`` (persistent). ``docs/samples/`` is removed after each build.
+external_content_contents = [
+    (NCS_MATTER_ZIGBEE_BASE, 'samples/**/README.rst'),
+]
+# Only remove stale files under these paths (never the rest of docs/, e.g. ``_doxygen/``).
+external_content_sync_roots = ['samples']
+external_content_ephemeral_paths = ['samples']
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output

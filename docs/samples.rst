@@ -37,4 +37,4 @@ See :ref:`matter_zigbee_architectures` for the platform overview.
    :caption: Subpages
    :glob:
 
-   */README
+   samples/*/README
